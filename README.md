@@ -3,8 +3,6 @@
 A WebXR bowling game built with Three.js and Cannon-ES physics. Features a cosmic/space-themed 3-lane bowling alley with full 10-frame scoring, bloom post-processing, and support for both desktop (mouse + keyboard) and VR headset play.
 For 
 
-**ECE 571 — Project 2**  
-Kundan (kd1089)
 
 ## Features
 
