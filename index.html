@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VR Bowling Alley — ECE 571 Project 2</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23020208'/></svg>" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #020208;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+
+      #info {
+        position: absolute;
+        top: 10px;
+        width: 100%;
+        text-align: center;
+        z-index: 100;
+        pointer-events: none;
+        text-shadow: 0 0 10px #00ddff, 0 1px 3px #000;
+      }
+      #info h1 {
+        margin: 0;
+        font-size: 20px;
+        color: #00ddff;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+      }
+      #info p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        opacity: 0.7;
+        color: #aabbcc;
+      }
+
+      #hud {
+        position: absolute;
+        top: 60px;
+        right: 20px;
+        z-index: 100;
+        pointer-events: none;
+        background: rgba(2, 2, 15, 0.85);
+        border: 1px solid #00ddff44;
+        border-radius: 12px;
+        padding: 14px 20px;
+        text-shadow: 0 0 6px rgba(0, 221, 255, 0.3);
+        font-variant-numeric: tabular-nums;
+        min-width: 160px;
+        box-shadow: 0 0 20px rgba(0, 221, 255, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.5);
+      }
+      #hud .label {
+        font-size: 11px;
+        opacity: 0.6;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #8899bb;
+      }
+      #hud .value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #00ffcc;
+        margin-bottom: 6px;
+        text-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+      }
+      #hud .row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        opacity: 0.9;
+        color: #aabbdd;
+      }
+
+      #scorecard {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 80px;
+        z-index: 100;
+        display: flex;
+        pointer-events: none;
+        background: rgba(2, 2, 15, 0.88);
+        border: 1px solid #00ddff33;
+        border-radius: 10px;
+        padding: 4px;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 4px 25px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 221, 255, 0.08);
+      }
+      .frame {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        border-right: 1px solid #00ddff22;
+        min-width: 44px;
+      }
+      .frame:last-child {
+        border-right: none;
+      }
+      .frame.active {
+        background: rgba(0, 221, 255, 0.12);
+        box-shadow: inset 0 0 10px rgba(0, 221, 255, 0.1);
+      }
+      .frame .num {
+        font-size: 10px;
+        text-align: center;
+        color: #667799;
+        border-bottom: 1px solid #00ddff1a;
+        padding: 2px 0;
+      }
+      .frame .rolls {
+        display: flex;
+        justify-content: flex-end;
+        gap: 2px;
+        padding: 2px 4px 0;
+        min-height: 18px;
+      }
+      .frame .rolls span {
+        display: inline-block;
+        min-width: 12px;
+        text-align: center;
+        font-size: 13px;
+        color: #ccddee;
+        font-family: ui-monospace, monospace;
+      }
+      .frame.tenth {
+        min-width: 62px;
+      }
+      .frame .cum {
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: #00ffcc;
+        padding: 2px 0 4px;
+        min-height: 22px;
+      }
+
+      #crosshair {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin-left: -7px;
+        margin-top: -7px;
+        z-index: 50;
+        pointer-events: none;
+      }
+      #crosshair::before,
+      #crosshair::after {
+        content: "";
+        position: absolute;
+        background: #00ddff;
+        box-shadow: 0 0 6px #00ddff;
+      }
+      #crosshair::before {
+        left: 6px;
+        top: 0;
+        width: 2px;
+        height: 14px;
+      }
+      #crosshair::after {
+        left: 0;
+        top: 6px;
+        width: 14px;
+        height: 2px;
+      }
+
+      #help {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        z-index: 100;
+        background: rgba(2, 2, 15, 0.85);
+        border: 1px solid #00ddff33;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 12px;
+        line-height: 1.6;
+        text-align: center;
+        max-width: 720px;
+        pointer-events: none;
+        color: #8899bb;
+      }
+      #help kbd {
+        display: inline-block;
+        background: rgba(0, 221, 255, 0.1);
+        border: 1px solid #00ddff44;
+        border-radius: 4px;
+        padding: 1px 6px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        margin: 0 2px;
+        color: #00ddff;
+      }
+
+      #loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 18px;
+        z-index: 200;
+        background: rgba(2, 2, 15, 0.9);
+        padding: 20px 32px;
+        border-radius: 12px;
+        border: 1px solid #00ddff33;
+        color: #00ddff;
+        text-shadow: 0 0 10px rgba(0, 221, 255, 0.3);
+      }
+
+      #toast {
+        position: absolute;
+        left: 50%;
+        top: 35%;
+        transform: translateX(-50%) scale(0.8);
+        z-index: 150;
+        background: rgba(2, 2, 15, 0.92);
+        border: 2px solid #00ffcc;
+        color: #00ffcc;
+        padding: 16px 32px;
+        border-radius: 14px;
+        font-size: 28px;
+        font-weight: bold;
+        letter-spacing: 3px;
+        text-shadow: 0 0 15px #00ffcc;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s, transform 0.25s;
+        box-shadow: 0 0 30px rgba(0, 255, 204, 0.15);
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+      }
+      #power-meter {
+        position: fixed;
+        bottom: 140px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 240px;
+        height: 18px;
+        background: rgba(2, 2, 15, 0.85);
+        border: 1px solid #00ddff44;
+        border-radius: 9px;
+        overflow: hidden;
+        z-index: 100;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      #power-meter.active { opacity: 1; }
+      #power-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #00ffcc, #00ddff);
+        border-radius: 9px;
+        transition: width 0.05s linear;
+      }
+      #spin-indicator {
+        position: fixed;
+        bottom: 164px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        pointer-events: none;
+        font-size: 14px;
+        font-family: ui-monospace, monospace;
+        color: #00ddff;
+        letter-spacing: 2px;
+        text-shadow: 0 0 8px rgba(0, 221, 255, 0.4);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      #spin-indicator.active { opacity: 1; }
+      #click-to-play {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 24px;
+        z-index: 150;
+        background: rgba(2, 2, 15, 0.85);
+        padding: 24px 48px;
+        border-radius: 12px;
+        border: 1px solid #00ddff44;
+        color: #00ddff;
+        cursor: pointer;
+        text-shadow: 0 0 10px rgba(0, 221, 255, 0.4);
+        pointer-events: auto;
+        display: none;
+      }
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="info">
+      <h1>Cosmic Bowling</h1>
+      <p>ECE 571 — Kundan (kd1089) &amp; Lalith (lg1004)</p>
+    </div>
+
+    <div id="hud">
+      <div class="label">Total</div>
+      <div class="value" id="score-val">0</div>
+      <div class="row"><span>Frame</span><span id="frame-val">1</span></div>
+      <div class="row"><span>Ball</span><span id="ball-val">—</span></div>
+      <div class="row"><span>Pins up</span><span id="pins-val">10</span></div>
+    </div>
+
+    <div id="scorecard"></div>
+
+    <div id="crosshair"></div>
+
+    <div id="power-meter">
+      <div id="power-fill"></div>
+    </div>
+    <div id="spin-indicator"></div>
+
+    <div id="toast"></div>
+
+    <div id="help">
+      <strong>DESKTOP:</strong>
+      <kbd>hold click + drag</kbd> look around ·
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk ·
+      <kbd>mouse</kbd> aim ·
+      <kbd>click ball</kbd> grab ·
+      <kbd>click</kbd>/<kbd>space</kbd> throw ·
+      <kbd>E</kbd> sit/stand ·
+      <kbd>R</kbd> new game
+      <br />
+      <strong>VR:</strong> ENTER VR, point trigger at a ball to grab, swing forward, release.
+      Point at chair &amp; trigger to sit. Walk near a lane to select it.
+    </div>
+
+    <div id="click-to-play">Click to play</div>
+    <div id="loading">Initializing cosmic bowling...</div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

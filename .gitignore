@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# Logs
+logs/
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Node
+node_modules/
+
+# OS files
+Thumbs.db
+ehthumbs.db

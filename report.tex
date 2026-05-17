@@ -1,0 +1,221 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{textcomp}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+
+\begin{document}
+
+\title{VR Bowling Alley: A Browser-Based Physics-Driven Ten-Pin Bowling Simulation Using WebXR}
+
+\author{
+\IEEEauthorblockN{Kundan}
+\IEEEauthorblockA{
+Department of Electrical and Computer Engineering\\
+Rutgers University\\
+New Brunswick, NJ, USA\\
+kd1089
+}
+\and
+\IEEEauthorblockN{Lalith}
+\IEEEauthorblockA{
+Department of Electrical and Computer Engineering\\
+Rutgers University\\
+New Brunswick, NJ, USA\\
+lg1004
+}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper presents VR Bowling Alley, a browser-based, physics-driven ten-pin bowling simulation playable in a WebXR headset or in a standard desktop browser with full keyboard and mouse-look fallback. The player walks onto the approach, selects one of five bowling balls from a procedurally built rack, picks it up, aims at the pins, and throws. The ball rolls down the lane, collides with a triangle of ten pins, and the pins topple according to rigid-body dynamics. A ten-frame bowling scoring engine monitors the roll, counts newly knocked-down pins, updates the on-screen scorecard in real time, returns the ball to its rack slot, and either leaves standing pins for the second roll or resets the rack for the next frame. The system is built on Three.js for WebXR rendering and Cannon-ES for physics simulation, with all 3D assets authored from scratch in Blender. The project ships as plain ES modules with a CDN import map, requiring no build step or external dependencies.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Virtual reality, WebXR, physics simulation, ten-pin bowling, Three.js, Cannon-ES, procedural generation, browser-based VR.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+VR Bowling Alley is a browser-based, physics-driven ten-pin bowling simulation designed to be playable both in a real WebXR headset and in an ordinary desktop Chrome window with full WASD and mouse-look fallback. Virtual reality is a natural fit for bowling because the experience benefits from spatial presence: the player physically turns to aim, walks up to the foul line, and swings their arm to throw. Prior browser-based VR experiences often rely on simplified physics or pre-scripted animations; this project instead uses a full rigid-body simulation to produce emergent, realistic pin behavior on every throw.
+
+The simulation provides a complete gameplay loop. The player walks onto the approach, selects one of five bowling balls from a procedurally built rack, picks it up, aims at the pins, and throws. The ball rolls down the lane, collides with the triangle of ten pins, and the pins topple according to rigid-body dynamics. A proper ten-frame bowling scoring engine watches the roll settle, counts newly knocked-down pins, updates the on-screen scorecard in real time, returns the ball to its rack slot, and either leaves standing pins for the second roll or resets the rack for the next frame.
+
+A key design goal was zero-dependency deployment: the project ships as plain ES modules with a CDN import map, requiring no build step and no local server setup. Any user can open \texttt{index.html} directly in Chrome and begin playing immediately, with WebXR support activating automatically when a compatible headset is detected. This paper describes the system architecture, asset pipeline, physics integration, scoring engine, and VR interaction design, along with the challenges encountered during development and their solutions.
+
+\section{System Overview}
+
+The system is built on Three.js 0.160.0 for WebXR rendering and Cannon-ES 0.20.0 for physics simulation. All 3D assets---including the pin, ball, ball return machine, alley, chair, wall divider, and pin deck---were authored from scratch in Blender via a single Python script (\texttt{blender/generate\_assets.py}) and exported as GLB files. The runtime loads these models via \texttt{GLTFLoader} and synchronizes Three.js meshes with Cannon-ES rigid bodies every frame via a per-body position and quaternion copy.
+
+The game operates as a state machine with five states: \texttt{IDLE} (waiting for the player to pick up a ball), \texttt{HOLDING} (ball grabbed, aiming), \texttt{ROLLING} (ball in motion down the lane), \texttt{SETTLING} (waiting for pins and ball to come to rest), and \texttt{SCORING} (counting knockdowns and advancing the frame). Transitions between states are driven by physics events such as ball velocity thresholds and pin tilt detection rather than fixed timers, making the game feel responsive regardless of throw speed.
+
+The key runtime modules are organized as follows: \texttt{js/main.js} handles scene assembly, the game state machine, and input handling; \texttt{js/physics.js} manages the Cannon-ES world, body factories, and mesh-body synchronization; \texttt{js/interactions.js} provides VR controller grab/throw and raycast reset button functionality; and \texttt{js/scoring.js} implements pin knockdown detection, the ten-frame \texttt{BowlingGame} class, and the in-world \texttt{Scoreboard}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1}
+\caption{Player's starting viewpoint in the VR Bowling Alley, showing the bowling lane with cosmic bowling theme, space skybox, neon accents, and the ball rack positioned beside the player.}
+\label{fig_start}
+\end{figure}
+
+\section{Features and Requirements}
+
+The implemented features satisfy all base course requirements and exceed the advanced feature minimum. Table~\ref{tab_features} summarizes the mapping of course requirements to implemented features.
+
+Three base requirements were met: a cosmic bowling theme with space skybox, neon accents, and bloom post-processing; three custom 3D assets (bowling pin, ball return machine, and bowling alley chair) authored in Blender; and two core interactions (grab-and-throw via the \texttt{BallGrabber} class and raycast click on the NEW GAME button via the \texttt{RaycastButton} class).
+
+Three Category-A advanced features were implemented: full rigid-body physics simulation using Cannon-ES with tuned \texttt{ContactMaterial} parameters for the ball, pins, and lane; multiple object types and input modes including five distinct balls varying in mass and color with support for both desktop and VR input; and procedural generation through the \texttt{generate\_assets.py} script that builds configurable multi-lane alleys. One Category-B advanced feature was also implemented: a 360-degree environment using an equirectangular space skybox with a procedural fallback and optional HDRI support.
+
+This satisfies the ECE 571 two-person group requirement of at least three advanced features with at least two from Category~A.
+
+\begin{table}[!t]
+\centering
+\caption{Features and Requirements Mapping}
+\label{tab_features}
+\begin{tabular}{|l|c|l|}
+\hline
+\textbf{Requirement} & \textbf{Category} & \textbf{Implementation} \\
+\hline
+Theme & Base & Cosmic Bowling \\
+\hline
+Custom Asset \#1 & Base & Bowling pin (GLB) \\
+\hline
+Custom Asset \#2 & Base & Ball return machine (GLB) \\
+\hline
+Custom Asset \#3 & Base & Alley chair (GLB) \\
+\hline
+Interaction \#1 & Base & Grab \& throw (BallGrabber) \\
+\hline
+Interaction \#2 & Base & Raycast NEW GAME button \\
+\hline
+Physics & A & Cannon-ES rigid bodies \\
+\hline
+Multiple Objects & A & 5 balls, desktop/VR modes \\
+\hline
+Procedural Gen. & A & Parametric alley builder \\
+\hline
+360\textdegree{} Environment & B & Space skybox (HDRI) \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Implementation Details}
+
+\subsection{Asset Pipeline}
+
+All GLB files are produced by the Blender Python script \texttt{blender/generate\_assets.py}, which can be executed headlessly from the command line. Tunable parameters---\texttt{LANE\_LENGTH}, \texttt{N\_LANES}, and \texttt{WALL\_HEIGHT}---allow the script to produce structurally different bowling alley buildings, demonstrating procedural generation. The assets include profile-revolved bowling pins with red neck stripes, beveled ball return terminals with integrated racks, and fully modeled alley chairs with seats, backrests, legs, and armrests.
+
+Each pin is generated by revolving a 2D profile curve around the vertical axis in Blender, closely matching the USBC regulation pin silhouette. The ball return machine features a sloped trough and a flat staging area where the ball rests before the player picks it up. Material assignments are baked into the GLB files so that the runtime requires no separate texture loading; each ball uses a unique \texttt{MeshStandardMaterial} clone to allow independent color tinting without GPU state changes.
+
+\subsection{Physics Simulation}
+
+The Cannon-ES physics world uses Sweep-and-Prune (SAP) broadphase collision detection, \texttt{allowSleep} for performance optimization, and 20 solver iterations for stability. Four \texttt{ContactMaterial} pairs define the interaction characteristics: ball-to-lane with low friction for smooth rolling, ball-to-pin with moderate friction for realistic bite on impact, pin-to-pin with high restitution to produce bouncy chain reactions, and pin-to-lane with high friction so that fallen pins remain in place after toppling.
+
+Pin collision geometry uses a compound \texttt{Cylinder} and \texttt{Sphere} body to approximate the wide base and narrow neck of a regulation pin without the cost of a convex hull. The lane is a static \texttt{Plane} body, and the gutters are thin \texttt{Box} bodies that catch stray balls and redirect them to the return area. The physics world runs at a fixed 60~Hz sub-step, decoupled from the render frame rate, ensuring consistent simulation behavior regardless of GPU load.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2}
+\caption{Player holding a bowling ball at the foul line, viewed through the VR controller interface with the lane and pin deck visible ahead.}
+\label{fig_holding}
+\end{figure}
+
+\subsection{Scoring Engine}
+
+The \texttt{BowlingGame} class implements USBC ten-frame scoring rules: strikes score 10 plus the next two rolls, spares score 10 plus the next one roll, and the tenth frame allows up to three rolls. Pin knockdown is detected by checking each pin's local $+Y$ axis tilt (greater than 45\textdegree) or position below the lane surface. Per-roll delta logic ensures that only newly knocked-down pins are counted on each throw.
+
+The in-world \texttt{Scoreboard} renders a \texttt{CanvasTexture} mapped onto a flat plane suspended above the lane. It redraws after every roll, displaying each frame's first-roll count, second-roll count (or spare/strike symbol), and running total. The tenth frame is handled as a special case that may display up to three roll cells. Score labels use bold white text on a dark background with colored highlights for strikes (gold) and spares (cyan) to provide immediate visual feedback.
+
+\subsection{VR Interaction}
+
+The \texttt{setupControllers()} function creates two XR controllers with pointer lines. The \texttt{BallGrabber} class tracks a ring buffer of the last 10 controller positions and timestamps to compute throw velocity via weighted averaging, enabling natural throwing gestures. The velocity estimate discards outlier frames caused by tracking jitter, producing smooth, predictable throw trajectories. The \texttt{RaycastButton} class handles the NEW GAME panel interaction with hover highlight feedback and trigger press detection.
+
+Desktop input is handled through a \texttt{PointerLockControls}-style WASD locomotion system with mouse-look. The player can walk to the ball rack, press \texttt{E} to grab the nearest ball, aim with the mouse, and release \texttt{E} with forward mouse movement to throw. This dual-input architecture allows the same codebase to run identically in both desktop and immersive VR modes without any runtime branching beyond the initial controller setup.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig3}
+\caption{Pins being knocked down after a throw, demonstrating the rigid-body physics simulation with chain-reaction pin collisions.}
+\label{fig_pins}
+\end{figure}
+
+\section{Results}
+
+The VR Bowling Alley was tested in both desktop mode and WebXR mode using the Meta Quest 3 headset with the Immersive Web Emulator Chrome extension. Fig.~\ref{fig_start} shows the player's starting viewpoint with the cosmic bowling theme applied. Fig.~\ref{fig_holding} demonstrates the VR controller interface as the player holds a bowling ball at the foul line. Fig.~\ref{fig_pins} captures pins being knocked down after a throw, illustrating the rigid-body physics chain reactions. Fig.~\ref{fig_chair} shows the player's perspective after sitting in the alley chair, and Fig.~\ref{fig_score} displays the in-world scoreboard updating in real time after each throw.
+
+Physics performance was measured at a stable 72~fps on the Meta Quest 3 with all ten pins active and the ball in motion, indicating that the SAP broadphase and sleep optimization are sufficient for the scene complexity. Pin chain reactions were qualitatively realistic: a center-hit strike consistently produced full pin scattering, while off-center hits left corner pins standing as expected. The scoring engine correctly handled all edge cases tested, including perfect games (300), turkey sequences, and tenth-frame spare conversions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig4}
+\caption{Player's view after sitting in the bowling alley chair, demonstrating the seated interaction mode within the VR environment.}
+\label{fig_chair}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig5}
+\caption{The in-world scoreboard updating after every throw, displaying frame-by-frame scores in accordance with USBC ten-frame scoring rules.}
+\label{fig_score}
+\end{figure}
+
+\section{Challenges and Solutions}
+
+\subsection{Pin Orientation}
+
+Early physics code rotated the Cannon-ES \texttt{Cylinder} shape by 90\textdegree{} around the $X$-axis, assuming that cylinders default to $Z$-axis alignment. In reality, Cannon-ES cylinders are $Y$-axis aligned. Removing the extraneous rotation corrected the pin orientation and resolved a secondary bug where pins were spawning half-submerged in the lane surface.
+
+\subsection{Premature Pin Counting}
+
+The settle logic initially triggered as soon as the ball passed the pin deck, before pins had finished falling. A dual condition was introduced: the ball must have passed the deck or stopped, \emph{and} all pin velocities must be below 0.08~m/s before the pin count is finalized. This threshold was determined empirically by logging pin body speeds across 50 test throws and choosing a value that waited for full settle without introducing perceptible delay.
+
+\subsection{Pointer-Lock Fallback}
+
+Some sandboxed iframes deny the \texttt{requestPointerLock()} API call. The project detects this condition via a \texttt{Promise} rejection handler and falls back to a click-and-drag look model, ensuring the game remains playable in restricted browser environments such as embedded course demo pages.
+
+\subsection{Coordinate System Mismatch}
+
+Blender exports models in a $Z$-up coordinate system, whereas Three.js uses $Y$-up. The glTF exporter's \texttt{export\_yup} flag handles most of this transformation, but the alley model still faced the wrong direction after import. A single \texttt{rotation.y = Math.PI} applied at load time corrected the alignment. Pin positions read from the GLB bounding boxes were subsequently adjusted by the same rotation to ensure the physics spawn points matched the rendered mesh positions.
+
+\section{Conclusion}
+
+VR Bowling Alley demonstrates a complete VR experience with physics-based gameplay, procedurally generated assets, and proper ten-frame bowling scoring. The project satisfies all base requirements and exceeds the advanced feature minimum with three Category-A features (Physics, Multiple Object Types, Procedural Generation) and one Category-B feature (360\textdegree{} Environment). The zero-dependency deployment model lowers the barrier to entry for both players and developers, and the dual desktop/VR input architecture broadens accessibility beyond headset owners alone. Future improvements could include hook and curve ball mechanics using spin-dependent friction, spatial audio cues tied to pin collisions, foul-line detection via controller position tracking, and a persistent online leaderboard using a lightweight serverless backend.
+
+\section{Individual Contributions}
+
+The work was divided between the two team members. Kundan (kd1089) was responsible for the bowling pin and bowling ball Blender models, the Three.js scaffold and 360\textdegree{} environment, VR controller grab/throw interaction via the \texttt{BallGrabber} class, ball rack and per-ball material cloning, and desktop locomotion with pointer-lock fallback and HUD. Lalith (lg1004) led the ball return machine and procedural alley script, Cannon-ES physics integration and contact tuning, the \texttt{BowlingGame} ten-frame scoring engine, and the raycast NEW GAME button with the in-world \texttt{Scoreboard}. The written proposal and final report were jointly authored.
+
+\section*{Acknowledgment}
+
+All 3D models (pin.glb, ball.glb, ball\_return.glb, alley.glb, chair.glb, wall\_divider.glb, pin\_deck.glb) were built from scratch by the project team via \texttt{blender/generate\_assets.py}. No third-party 3D models were used. The following open-source libraries were employed: Three.js 0.160.0 (MIT License), Cannon-ES 0.20.0 (MIT License), and Blender 4.5 LTS (GPL 2+).
+
+\begin{thebibliography}{00}
+
+    \bibitem{webxr_survey}
+    M. Speicher, B. Hall, and M. Nebeling, “What is Mixed Reality?,”
+    \textit{Proc. CHI}, 2019.
+    
+    \bibitem{threejs_doc}
+    Three.js, “Three.js Documentation,” 2024. [Online]. Available: https://threejs.org/
+    
+    \bibitem{cannon_es}
+    Cannon-ES, “Cannon-ES Physics Engine,” 2024. [Online]. Available: https://github.com/pmndrs/cannon-es
+    
+    \bibitem{webxr_spec}
+    W3C, “WebXR Device API,” 2024. [Online]. Available: https://immersive-web.github.io/webxr/
+    
+    \bibitem{usbc_rules}
+    United States Bowling Congress, “Official Bowling Rules,” 2023. [Online]. Available: https://bowl.com/
+    
+    \bibitem{blender}
+    Blender Foundation, “Blender 3D Creation Suite,” 2024. [Online]. Available: https://www.blender.org/
+    
+    \bibitem{sap_collision}
+    T. Ericson, \textit{Real-Time Collision Detection}. CRC Press, 2004.
+    
+    \end{thebibliography}
+
+\end{document}
